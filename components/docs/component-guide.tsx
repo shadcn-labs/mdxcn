@@ -36,7 +36,12 @@ function linkNames(text: string, self: string): ReactNode[] {
 
     out.push(text.slice(last, at))
     out.push(
-      <Link className={proseLinkClass} href={`/docs/${slug}`} key={at}>
+      <Link
+        className={proseLinkClass}
+        href={`/docs/${slug}`}
+        key={at}
+        prefetch={false}
+      >
         {name}
       </Link>
     )

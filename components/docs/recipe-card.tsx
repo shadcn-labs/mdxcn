@@ -203,6 +203,7 @@ function RecipeFigures({
                 <Link
                   className="text-foreground hover:underline"
                   href={`/docs/${graph.slug}`}
+                  prefetch={false}
                 >
                   {name}
                 </Link>

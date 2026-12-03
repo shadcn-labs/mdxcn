@@ -133,6 +133,7 @@ export default function DocsPage() {
                       <Link
                         className="group flex h-full flex-col gap-4 px-4 py-6 transition-colors duration-150 ease-out hover:bg-muted/40 sm:px-6"
                         href={`/docs/${item.slug}`}
+                        prefetch={false}
                       >
                         <div className="flex flex-col gap-2">
                           <p className="flex items-center gap-2 font-medium text-foreground">
