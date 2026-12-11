@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/next"
 
 import { SiteFooter } from "@/components/site/footer"
 import { SiteHeader } from "@/components/site/header"
+import { SubscribePrompt } from "@/components/site/subscribe-prompt"
 import { SiteToaster } from "@/components/site/toast"
 import { ThemeProvider } from "@/components/theme-provider"
 import { accentBlockingScript, DEFAULT_ACCENT_ID } from "@/lib/accent"
@@ -108,6 +109,7 @@ export default async function RootLayout({
             <SiteFooter />
           </div>
           <SiteToaster />
+          <SubscribePrompt />
         </ThemeProvider>
         <Analytics />
       </body>
