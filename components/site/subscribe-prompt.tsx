@@ -320,11 +320,14 @@ function SubscribePrompt() {
   const weekly = (
     <div className="flex flex-col gap-4">
       {status === "success" ? (
-        <div className="flex flex-col items-center gap-4 py-2 text-center">
-          <span aria-hidden="true" className="font-mono text-graph-accent">
+        <>
+          <span
+            aria-hidden="true"
+            className="self-center py-2 font-mono text-graph-accent"
+          >
             [✓]
           </span>
-          <output className="flex flex-col gap-2">
+          <output className="flex flex-col gap-2 text-center">
             <span
               className="text-foreground outline-none"
               id="subscribe-prompt-title"
@@ -358,7 +361,7 @@ function SubscribePrompt() {
             }
             variant="outline"
           />
-        </div>
+        </>
       ) : (
         <>
           <div className="flex flex-col gap-2 pl-8 pr-8">
