@@ -37,19 +37,19 @@ const slide: Variants = {
   center: {
     filter: "blur(0px)",
     opacity: 1,
-    transform: "translateX(0px)",
     transition: { duration: 0.28, ease: easeOut },
+    x: 0,
   },
   enter: (direction: number) => ({
     filter: "blur(2px)",
     opacity: 0,
-    transform: `translateX(${direction * 40}px)`,
+    x: direction * 40,
   }),
   exit: (direction: number) => ({
     filter: "blur(2px)",
     opacity: 0,
-    transform: `translateX(${direction * -40}px)`,
     transition: { duration: 0.15, ease: easeOut },
+    x: direction * -40,
   }),
 }
 
@@ -74,7 +74,7 @@ const cornerButton =
 function wasRecentlyDismissed() {
   try {
     const at = Number(localStorage.getItem(DISMISSED_KEY))
-    return at > 0 && Date.now() - at < DISMISS_MS
+    return at > 0 && at <= Date.now() && Date.now() - at < DISMISS_MS
   } catch {
     return false
   }
@@ -104,6 +104,31 @@ function SubscribePrompt() {
   const [view, setView] = useState<View>("main")
   const [direction, setDirection] = useState(1)
   const weeklyRow = useRef<HTMLButtonElement>(null)
+
+  /*
+   * The card animates to the height of the view inside it instead of jumping:
+   * the incoming view is measured, and the leaving one is ignored.
+   */
+  const [viewNode, setViewNode] = useState<HTMLDivElement | null>(null)
+  const [viewHeight, setViewHeight] = useState<number | "auto">("auto")
+  const trackView = useCallback((node: HTMLDivElement | null) => {
+    if (node) {
+      setViewNode(node)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!viewNode) {
+      return
+    }
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) {
+        setViewHeight(entry.borderBoxSize[0]?.blockSize ?? "auto")
+      }
+    })
+    observer.observe(viewNode)
+    return () => observer.disconnect()
+  }, [viewNode])
   const [email, setEmail] = useState("")
   const [website, setWebsite] = useState("")
   const [status, setStatus] = useState<Status>("idle")
@@ -464,9 +489,14 @@ function SubscribePrompt() {
                 [x]
               </button>
 
-              <div className="relative overflow-hidden">
-                {/* reduced motion: Motion skips the movement and keeps the fades */}
-                <MotionConfig reducedMotion="user">
+              {/* reduced motion: Motion skips the movement and keeps the fades */}
+              <MotionConfig reducedMotion="user">
+                <motion.div
+                  className="relative overflow-hidden"
+                  initial={false}
+                  animate={{ height: viewHeight }}
+                  transition={{ duration: 0.28, ease: easeOut }}
+                >
                   <AnimatePresence
                     custom={direction}
                     initial={false}
@@ -478,13 +508,14 @@ function SubscribePrompt() {
                       exit="exit"
                       initial="enter"
                       key={view}
+                      ref={trackView}
                       variants={slide}
                     >
                       {view === "main" ? main : weekly}
                     </motion.div>
                   </AnimatePresence>
-                </MotionConfig>
-              </div>
+                </motion.div>
+              </MotionConfig>
             </GraphBody>
           </Graph>
         </motion.dialog>
