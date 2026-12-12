@@ -68,6 +68,16 @@ const viewVariants: Variants = {
       : { opacity: 0, transition: { duration: mode === "fade" ? 0.1 : 0 } },
 }
 
+/*
+ * The confirmation replaces the form (and its focused Subscribe button), so it
+ * takes focus itself whenever it appears: screen readers announce it and the
+ * next Tab reaches "Read the latest issue". A stable function, so React calls
+ * it on mount only, not on every render.
+ */
+const focusOnMount = (node: HTMLElement | null) => {
+  node?.focus({ preventScroll: true })
+}
+
 const cornerButton =
   "absolute top-2 z-10 flex size-7 items-center justify-center font-mono text-graph-muted hover:text-foreground"
 
@@ -333,7 +343,12 @@ function SubscribePrompt() {
             [✓]
           </span>
           <output className="flex flex-col gap-2">
-            <span className="text-foreground" id="subscribe-prompt-title">
+            <span
+              className="text-foreground outline-none"
+              id="subscribe-prompt-title"
+              ref={focusOnMount}
+              tabIndex={-1}
+            >
               Thanks for subscribing!
             </span>
             <span
