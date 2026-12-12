@@ -1,7 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { AnimatePresence, motion, useReducedMotion } from "motion/react"
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+} from "motion/react"
 import type { Variants } from "motion/react"
 import { usePathname } from "next/navigation"
 
@@ -27,55 +32,40 @@ type View = "main" | "weekly"
 /** Strong ease-out: starts fast, so the interface answers immediately. */
 const easeOut = [0.23, 1, 0.32, 1] as const
 
-/*
- * How the views swap: clicks slide in the direction of travel, reduced motion
- * only fades, and keyboard (Escape, Enter/Space) swaps instantly. Movement is
- * a transform, so it runs on the compositor, and a 2px blur blends the
- * overlapping views into one motion. Exits are faster than entries.
- */
-type ViewMode = "slide" | "fade" | "instant"
-interface ViewCustom {
-  direction: number
-  mode: ViewMode
-}
-
-const viewVariants: Variants = {
-  center: ({ mode }: ViewCustom) => ({
+/** The views slide in the direction of travel (`custom`: 1 forward, -1 back). */
+const slide: Variants = {
+  center: {
     filter: "blur(0px)",
     opacity: 1,
     transform: "translateX(0px)",
-    transition:
-      mode === "slide"
-        ? { duration: 0.28, ease: easeOut }
-        : { duration: mode === "fade" ? 0.15 : 0 },
+    transition: { duration: 0.28, ease: easeOut },
+  },
+  enter: (direction: number) => ({
+    filter: "blur(2px)",
+    opacity: 0,
+    transform: `translateX(${direction * 40}px)`,
   }),
-  enter: ({ direction, mode }: ViewCustom) =>
-    mode === "slide"
-      ? {
-          filter: "blur(2px)",
-          opacity: 0,
-          transform: `translateX(${direction * 40}px)`,
-        }
-      : { filter: "blur(0px)", opacity: 0, transform: "translateX(0px)" },
-  exit: ({ direction, mode }: ViewCustom) =>
-    mode === "slide"
-      ? {
-          filter: "blur(2px)",
-          opacity: 0,
-          transform: `translateX(${direction * -40}px)`,
-          transition: { duration: 0.15, ease: easeOut },
-        }
-      : { opacity: 0, transition: { duration: mode === "fade" ? 0.1 : 0 } },
+  exit: (direction: number) => ({
+    filter: "blur(2px)",
+    opacity: 0,
+    transform: `translateX(${direction * -40}px)`,
+    transition: { duration: 0.15, ease: easeOut },
+  }),
 }
 
 /*
- * The confirmation replaces the form (and its focused Subscribe button), so it
- * takes focus itself whenever it appears: screen readers announce it and the
- * next Tab reaches "Read the latest issue". A stable function, so React calls
- * it on mount only, not on every render.
+ * The confirmation replaces the form and its focused Subscribe button, so it
+ * takes focus itself, unless the visitor has moved on to something else on
+ * the page while the request was pending.
  */
-const focusOnMount = (node: HTMLElement | null) => {
-  node?.focus({ preventScroll: true })
+function focusOnMount(node: HTMLElement | null) {
+  const active = document.activeElement
+  if (
+    node &&
+    (active === document.body || node.closest("dialog")?.contains(active))
+  ) {
+    node.focus({ preventScroll: true })
+  }
 }
 
 const cornerButton =
@@ -113,13 +103,7 @@ function SubscribePrompt() {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<View>("main")
   const [direction, setDirection] = useState(1)
-  const [viewMode, setViewMode] = useState<ViewMode>("slide")
-  /* going back returns focus to the row that opened the signup */
-  const [weeklyRow, setWeeklyRow] = useState<HTMLButtonElement | null>(null)
-  const returnFocus = useRef(false)
-  /* the signup view is held at the main view's height, so the frame never resizes */
-  const [mainView, setMainView] = useState<HTMLDivElement | null>(null)
-  const [mainHeight, setMainHeight] = useState<number>()
+  const weeklyRow = useRef<HTMLButtonElement>(null)
   const [email, setEmail] = useState("")
   const [website, setWebsite] = useState("")
   const [status, setStatus] = useState<Status>("idle")
@@ -156,51 +140,25 @@ function SubscribePrompt() {
     }
   }, [])
 
-  /* `fromKeyboard`: Escape, or a click whose `detail` is 0 (Enter/Space) */
-  function viewModeFor(fromKeyboard: boolean): ViewMode {
-    if (fromKeyboard) {
-      return "instant"
-    }
-    return reduce ? "fade" : "slide"
-  }
-
-  function showWeekly(fromKeyboard = false) {
+  function showWeekly() {
     setDirection(1)
-    setViewMode(viewModeFor(fromKeyboard))
     setView("weekly")
   }
 
-  function showMain(fromKeyboard = false) {
+  function showMain() {
     setDirection(-1)
-    setViewMode(viewModeFor(fromKeyboard))
-    returnFocus.current = true
     setView("main")
+    // focus returns to the row that opened the signup (also when Motion reuses it mid-exit)
+    requestAnimationFrame(() =>
+      weeklyRow.current?.focus({ preventScroll: true })
+    )
     if (status === "error") {
       setStatus("idle")
       setMessage("")
     }
   }
 
-  useEffect(() => {
-    if (weeklyRow && returnFocus.current) {
-      returnFocus.current = false
-      weeklyRow.focus({ preventScroll: true })
-    }
-  }, [weeklyRow])
-
-  useEffect(() => {
-    if (!mainView) {
-      return
-    }
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) {
-        setMainHeight(entry.borderBoxSize[0]?.blockSize)
-      }
-    })
-    observer.observe(mainView)
-    return () => observer.disconnect()
-  }, [mainView])
-
+  /* Escape goes back from the signup view, and dismisses from the main view */
   useEffect(() => {
     if (!open) {
       return
@@ -211,7 +169,7 @@ function SubscribePrompt() {
         return
       }
       if (view === "weekly") {
-        showMain(true)
+        showMain()
       } else {
         dismiss()
       }
@@ -267,7 +225,7 @@ function SubscribePrompt() {
   }
 
   const main = (
-    <div className="flex flex-col gap-4" ref={setMainView}>
+    <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 pr-8">
         <p className="text-foreground" id="subscribe-prompt-title">
           Liking mdxcn so far?
@@ -314,8 +272,8 @@ function SubscribePrompt() {
 
       <button
         className="group flex w-full items-center gap-3 border border-dashed border-graph-frame p-3 text-left transition-[border-color,scale] duration-150 ease-out outline-none hover:border-graph-accent focus-visible:border-graph-accent active:scale-[0.97]"
-        onClick={(event) => showWeekly(event.detail === 0)}
-        ref={setWeeklyRow}
+        onClick={showWeekly}
+        ref={weeklyRow}
         type="button"
       >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -335,10 +293,9 @@ function SubscribePrompt() {
   )
 
   const weekly = (
-    <div className="flex flex-col gap-4" style={{ minHeight: mainHeight }}>
+    <div className="flex flex-col gap-4">
       {status === "success" ? (
-        /* the confirmation takes over the view, centred in the space the form used */
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+        <div className="flex flex-col items-center gap-4 py-2 text-center">
           <span aria-hidden="true" className="font-mono text-graph-accent">
             [✓]
           </span>
@@ -490,7 +447,7 @@ function SubscribePrompt() {
                 <button
                   aria-label="Back"
                   className={`${cornerButton} left-2`}
-                  onClick={(event) => showMain(event.detail === 0)}
+                  onClick={showMain}
                   type="button"
                 >
                   <HitArea />
@@ -508,22 +465,25 @@ function SubscribePrompt() {
               </button>
 
               <div className="relative overflow-hidden">
-                <AnimatePresence
-                  custom={{ direction, mode: viewMode }}
-                  initial={false}
-                  mode="popLayout"
-                >
-                  <motion.div
-                    animate="center"
-                    custom={{ direction, mode: viewMode }}
-                    exit="exit"
-                    initial="enter"
-                    key={view}
-                    variants={viewVariants}
+                {/* reduced motion: Motion skips the movement and keeps the fades */}
+                <MotionConfig reducedMotion="user">
+                  <AnimatePresence
+                    custom={direction}
+                    initial={false}
+                    mode="popLayout"
                   >
-                    {view === "main" ? main : weekly}
-                  </motion.div>
-                </AnimatePresence>
+                    <motion.div
+                      animate="center"
+                      custom={direction}
+                      exit="exit"
+                      initial="enter"
+                      key={view}
+                      variants={slide}
+                    >
+                      {view === "main" ? main : weekly}
+                    </motion.div>
+                  </AnimatePresence>
+                </MotionConfig>
               </div>
             </GraphBody>
           </Graph>
