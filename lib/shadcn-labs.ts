@@ -17,11 +17,19 @@ export const SHADCN_LABS_GROUPS = [
       { name: "editorcn", href: "https://github.com/shadcn-labs/editorcn" },
       { name: "pdfcn", href: "https://github.com/shadcn-labs/pdfcn" },
       { name: "shadercn", href: "https://github.com/shadcn-labs/shadercn" },
+      { name: "inspectcn", href: "https://github.com/shadcn-labs/inspectcn" },
       { name: "mdxcn", href: "https://github.com/shadcn-labs/mdxcn" },
       { name: "snapcn", href: "https://github.com/shadcn-labs/snapcn" },
-      { name: "form-builder", href: "https://github.com/shadcn-labs/form-builder" },
+      {
+        name: "form-builder",
+        href: "https://github.com/shadcn-labs/form-builder",
+      },
       { name: "sensory-ui", href: "https://github.com/shadcn-labs/sensory-ui" },
       { name: "pin-ui", href: "https://github.com/shadcn-labs/pin-ui" },
+      {
+        name: "transition-kit",
+        href: "https://github.com/shadcn-labs/transition-kit",
+      },
     ],
   },
   {
@@ -36,6 +44,14 @@ export const SHADCN_LABS_GROUPS = [
       {
         name: "shadcn-cssinjs",
         href: "https://github.com/shadcn-labs/shadcn-cssinjs",
+      },
+      {
+        name: "shadcn-remix",
+        href: "https://github.com/shadcn-labs/shadcn-remix",
+      },
+      {
+        name: "shadcn-effect",
+        href: "https://github.com/shadcn-labs/shadcn-effect",
       },
     ],
   },
