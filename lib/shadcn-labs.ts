@@ -10,7 +10,6 @@ export const SHADCN_LABS_GROUPS = [
     projects: [
       { name: "termcn", href: "https://github.com/shadcn-labs/termcn" },
       { name: "emailcn", href: "https://github.com/shadcn-labs/emailcn" },
-      { name: "framecn", href: "https://github.com/shadcn-labs/framecn" },
       { name: "ogimagecn", href: "https://github.com/shadcn-labs/ogimagecn" },
       { name: "agentcn", href: "https://github.com/shadcn-labs/agentcn" },
       { name: "mcpcn", href: "https://github.com/shadcn-labs/mcpcn" },
